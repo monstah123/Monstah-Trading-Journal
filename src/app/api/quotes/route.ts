@@ -29,6 +29,7 @@ const INDEX_MAP: Record<string, string> = {
   NDX: "^NDX",
   NAS100: "^NDX",
   US100: "^NDX",
+  NQ: "^NDX",
   DJI: "^DJI",
   US30: "^DJI",
   RUT: "^RUT",
@@ -74,6 +75,9 @@ function toYahooSymbol(tvSymbol: string): string | null {
     if (INDEX_MAP[symbol]) return INDEX_MAP[symbol];
     return symbol;
   }
+
+  // Bare index tickers (SPX, US500, NDX, DJI, VIX, DXY...) resolve to Yahoo indices.
+  if (INDEX_MAP[compact]) return INDEX_MAP[compact];
 
   return symbol;
 }
