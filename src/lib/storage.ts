@@ -175,21 +175,43 @@ const DEFAULT_WATCHLIST = [
   "NASDAQ:NVDA"
 ];
 
+const INDEX_WATCHLIST_SYMBOLS = [
+  "FOREXCOM:SPXUSD",
+  "FOREXCOM:NSXUSD",
+  "FOREXCOM:DJI",
+];
+const WATCHLIST_INDEX_SYNC_KEY = "monstah_watchlist_index_sync_v1";
+
 export async function getWatchlist(userId: string): Promise<string[]> {
   if (typeof window === "undefined") return DEFAULT_WATCHLIST;
   try {
     const saved = localStorage.getItem(`${WATCHLIST_KEY}_${userId}`);
-    if (!saved) return [...DEFAULT_WATCHLIST];
+    if (!saved) {
+      localStorage.setItem(`${WATCHLIST_INDEX_SYNC_KEY}_${userId}`, "1");
+      return [...DEFAULT_WATCHLIST];
+    }
     const parsed = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [...DEFAULT_WATCHLIST];
-    return Array.from(
-      new Set(
-        parsed
-          .filter((symbol: unknown): symbol is string => typeof symbol === "string")
-          .map(resolveChartSymbolAlias)
-          .filter(Boolean)
-      )
-    );
+    let symbols = parsed
+      .filter((symbol: unknown): symbol is string => typeof symbol === "string")
+      .map(resolveChartSymbolAlias)
+      .filter(Boolean);
+
+    // One-time sync so existing saved watchlists also receive the index charts.
+    const syncKey = `${WATCHLIST_INDEX_SYNC_KEY}_${userId}`;
+    if (localStorage.getItem(syncKey) !== "1") {
+      symbols = [...symbols, ...INDEX_WATCHLIST_SYMBOLS];
+      localStorage.setItem(syncKey, "1");
+    }
+
+    const uniqueSymbols = Array.from(new Set(symbols));
+    if (
+      uniqueSymbols.length !== parsed.length ||
+      uniqueSymbols.some((symbol, index) => symbol !== parsed[index])
+    ) {
+      localStorage.setItem(`${WATCHLIST_KEY}_${userId}`, JSON.stringify(uniqueSymbols));
+    }
+    return uniqueSymbols;
   } catch (error) {
     console.error("Error fetching watchlist:", error);
     return DEFAULT_WATCHLIST;
@@ -200,6 +222,7 @@ export async function saveWatchlist(userId: string, symbols: string[]): Promise<
   if (typeof window === "undefined" || !userId) return;
   try {
     localStorage.setItem(`${WATCHLIST_KEY}_${userId}`, JSON.stringify(symbols));
+    localStorage.setItem(`${WATCHLIST_INDEX_SYNC_KEY}_${userId}`, "1");
   } catch (error) {
     console.error("Error saving watchlist:", error);
     throw error;
