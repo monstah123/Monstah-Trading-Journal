@@ -1,5 +1,9 @@
 import { Trade, JournalEntry, Playbook, ChartPane, ChartWorkspace } from "@/types/trade";
-import { DEFAULT_CHART_PANES, isChartInterval } from "@/lib/chart";
+import {
+  DEFAULT_CHART_PANES,
+  isChartInterval,
+  resolveChartSymbolAlias,
+} from "@/lib/chart";
 import { db, storage } from "@/lib/firebase";
 import {
   collection,
@@ -163,10 +167,10 @@ const DEFAULT_WATCHLIST = [
   "BINANCE:BTCUSDT",
   "BINANCE:ETHUSDT",
   "AMEX:SPY",
-  "SP:SPX",
+  "FOREXCOM:SPXUSD",
   "NASDAQ:QQQ",
-  "SP:NQ",
-  "SP:US30",
+  "FOREXCOM:NSXUSD",
+  "FOREXCOM:DJI",
   "NASDAQ:TSLA",
   "NASDAQ:NVDA"
 ];
@@ -175,8 +179,17 @@ export async function getWatchlist(userId: string): Promise<string[]> {
   if (typeof window === "undefined") return DEFAULT_WATCHLIST;
   try {
     const saved = localStorage.getItem(`${WATCHLIST_KEY}_${userId}`);
-    if (!saved) return DEFAULT_WATCHLIST;
-    return JSON.parse(saved);
+    if (!saved) return [...DEFAULT_WATCHLIST];
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [...DEFAULT_WATCHLIST];
+    return Array.from(
+      new Set(
+        parsed
+          .filter((symbol: unknown): symbol is string => typeof symbol === "string")
+          .map(resolveChartSymbolAlias)
+          .filter(Boolean)
+      )
+    );
   } catch (error) {
     console.error("Error fetching watchlist:", error);
     return DEFAULT_WATCHLIST;
@@ -201,7 +214,13 @@ export async function getChartProjects(userId: string): Promise<any[]> {
   try {
     const saved = localStorage.getItem(`${PROJECTS_KEY}_${userId}`);
     if (!saved) return [];
-    return JSON.parse(saved);
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((project) =>
+      project && typeof project.symbol === "string"
+        ? { ...project, symbol: resolveChartSymbolAlias(project.symbol) }
+        : project
+    );
   } catch (error) {
     console.error("Error fetching projects:", error);
     return [];
@@ -244,7 +263,7 @@ export async function getChartWorkspace(userId: string): Promise<ChartWorkspace 
 
         return {
           id,
-          symbol: (pane.symbol as string).trim(),
+          symbol: resolveChartSymbolAlias(pane.symbol as string),
           interval: isChartInterval(pane.interval) ? pane.interval : "60",
         };
       })

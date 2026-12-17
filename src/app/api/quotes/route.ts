@@ -26,10 +26,13 @@ const INDEX_MAP: Record<string, string> = {
   SPX: "^GSPC",
   SPX500: "^GSPC",
   US500: "^GSPC",
+  SPXUSD: "^GSPC",
   NDX: "^NDX",
   NAS100: "^NDX",
   US100: "^NDX",
   NQ: "^NDX",
+  NDQ: "^NDX",
+  NSXUSD: "^NDX",
   DJI: "^DJI",
   US30: "^DJI",
   RUT: "^RUT",
@@ -63,7 +66,6 @@ function toYahooSymbol(tvSymbol: string): string | null {
     exchange === "FX" ||
     exchange === "OANDA" ||
     exchange === "ICMARKETS" ||
-    exchange === "FOREXCOM" ||
     exchange === "SAXO"
   ) {
     if (COMMODITY_MAP[compact]) return COMMODITY_MAP[compact];
@@ -71,7 +73,14 @@ function toYahooSymbol(tvSymbol: string): string | null {
     return `${compact}=X`;
   }
 
-  if (exchange === "INDEX" || exchange === "TVC" || exchange === "SP") {
+  if (
+    exchange === "INDEX" ||
+    exchange === "TVC" ||
+    exchange === "SP" ||
+    exchange === "FOREXCOM"
+  ) {
+    if (COMMODITY_MAP[compact]) return COMMODITY_MAP[compact];
+    if (INDEX_MAP[compact]) return INDEX_MAP[compact];
     if (INDEX_MAP[symbol]) return INDEX_MAP[symbol];
     return symbol;
   }

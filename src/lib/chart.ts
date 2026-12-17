@@ -31,12 +31,39 @@ export function isChartInterval(value: unknown): value is ChartInterval {
 }
 
 /**
+ * Index symbols that TradingView's website supports but the embedded widget
+ * refuses to render ("This symbol isn't available here"), or that don't exist
+ * on TradingView at all. Map them to index CFD symbols the widget can load.
+ */
+const EMBED_FRIENDLY_SYMBOL_ALIASES: Record<string, string> = {
+  "SP:SPX": "FOREXCOM:SPXUSD",
+  "TVC:SPX": "FOREXCOM:SPXUSD",
+  "INDEX:SPX": "FOREXCOM:SPXUSD",
+  "SP:NQ": "FOREXCOM:NSXUSD",
+  "NASDAQ:NDX": "FOREXCOM:NSXUSD",
+  "TVC:NDQ": "FOREXCOM:NSXUSD",
+  "INDEX:NDX": "FOREXCOM:NSXUSD",
+  "SP:US30": "FOREXCOM:DJI",
+  "DJ:DJI": "FOREXCOM:DJI",
+  "TVC:DJI": "FOREXCOM:DJI",
+};
+
+/**
+ * Rewrites legacy/unembeddable index tickers to embed-friendly equivalents.
+ * Leaves all other symbols untouched (trimmed and uppercased).
+ */
+export function resolveChartSymbolAlias(raw: string): string {
+  const symbol = raw.trim().toUpperCase();
+  return EMBED_FRIENDLY_SYMBOL_ALIASES[symbol] ?? symbol;
+}
+
+/**
  * Accepts a raw user input and returns a TradingView-style symbol.
  * Keeps the app's existing shortcuts (EURUSD -> FX:EURUSD, BTCUSD -> BINANCE:BTCUSD)
  * while allowing full EXCHANGE:SYMBOL input.
  */
 export function normalizeChartSymbol(raw: string): string {
-  let symbol = raw.trim().toUpperCase();
+  let symbol = resolveChartSymbolAlias(raw);
   if (!symbol) return "";
 
   if (!symbol.includes(":")) {
